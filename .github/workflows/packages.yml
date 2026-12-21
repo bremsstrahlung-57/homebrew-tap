@@ -47,12 +47,18 @@ jobs:
           winget validate --manifest "winget/$env:VERSION" --disable-interactivity
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
-          $client = "$env:SCOOP/apps/scoop/current"
-          git clone --quiet https://github.com/ScoopInstaller/Scoop.git $client
-          git -C $client checkout --quiet fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5
+          $setup = Join-Path $env:RUNNER_TEMP 'install-scoop.ps1'
+          Invoke-WebRequest https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1 -OutFile $setup
+          pwsh -NoProfile -File $setup -RunAsAdmin -ScoopDir $env:SCOOP
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & "$client/bin/scoop.ps1" install "$PWD/bucket/bob-fm.json"
+          $env:PATH = "$env:SCOOP\shims;$env:PATH"
+          scoop bucket add bob https://github.com/bremsstrahlung-57/homebrew-tap
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item bucket/bob-fm.json "$env:SCOOP/buckets/bob/bucket/bob-fm.json"
+          scoop install bob/bob-fm
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           if (!(Test-Path "$env:SCOOP/apps/bob-fm/current/Bob.exe")) { throw 'Scoop install failed' }
+          Get-Command bob-fm -ErrorAction Stop
 
   mac:
     needs: check
