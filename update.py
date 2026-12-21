@@ -64,13 +64,13 @@ folder = Path("winget") / version
 
 def manifest(kind, suffix, fields):
     write(folder / f"{package}{suffix}.yaml", f"""
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.{kind}.1.12.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.{kind}.1.28.0.schema.json
 
 PackageIdentifier: {package}
 PackageVersion: {version}
 {fields.strip()}
 ManifestType: {kind}
-ManifestVersion: 1.12.0
+ManifestVersion: 1.28.0
 """)
 
 

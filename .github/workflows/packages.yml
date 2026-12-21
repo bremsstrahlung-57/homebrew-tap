@@ -43,8 +43,19 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if ((python update.py) -ne $env:VERSION) { throw 'Release changed' }
-          winget validate --manifest "winget/$env:VERSION" --disable-interactivity
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          winget --version
+          $result = winget validate --manifest "winget/$env:VERSION" --disable-interactivity
+          $code = $LASTEXITCODE
+          $result
+          if ($code) {
+            # Some runner versions warn even for Microsoft's exact schema IDs.
+            if ($code -ne 1 -or $result[0] -ne 'Manifest validation succeeded with warnings.') { exit $code }
+            foreach ($line in $result | Select-Object -Skip 1) {
+              if ($line.Trim() -and $line -notmatch '^Manifest Warning: The schema header URL does not match the expected pattern\..*\$schema=https://aka\.ms/winget-manifest\.(installer|defaultLocale|version)\.1\.28\.0\.schema\.json ') {
+                throw $line
+              }
+            }
+          }
           $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
           $client = "$env:SCOOP/apps/scoop/current"
           git clone --quiet https://github.com/ScoopInstaller/Scoop.git $client
