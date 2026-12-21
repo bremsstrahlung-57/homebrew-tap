@@ -36,6 +36,24 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Update older WinGet clients for manifest schema 1.28
+        shell: powershell
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ([version]((winget --version).TrimStart('v')) -ge [version]'1.28.0') { return }
+          $bundle = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle'
+          $deps = 'DesktopAppInstaller_Dependencies.zip'
+          gh release download v1.30.320 -R microsoft/winget-cli -p $bundle -p $deps
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash $bundle).Hash -ne 'b2e5161a4e767b18965712a709ddb1b9c01e277a315deb0e125637fa2e627a3c' -or
+              (Get-FileHash $deps).Hash -ne '30201a7a84d2204ec2f22729794f86f726cde5c6f33437d1e54a2bc113b500a0') {
+            throw 'WinGet download checksum mismatch'
+          }
+          Expand-Archive $deps -DestinationPath winget-deps
+          $packages = (Get-ChildItem winget-deps/x64 -File -Recurse -Include *.appx,*.msix).FullName
+          Add-AppxPackage -Path $bundle -DependencyPath $packages
       - name: Validate WinGet and install with Scoop
         env:
           GH_TOKEN: ${{ github.token }}
