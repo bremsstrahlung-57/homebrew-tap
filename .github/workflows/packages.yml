@@ -1,0 +1,105 @@
+name: Update Bob packages
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 */6 * * *'
+
+concurrency: bob-packages
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      publish: ${{ steps.release.outputs.publish }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 update.py)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || -n "$(git status --porcelain -- Casks bucket winget)" ]]; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+  windows:
+    needs: check
+    if: needs.check.outputs.publish == 'yes'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Validate WinGet and install with Scoop
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((python update.py) -ne $env:VERSION) { throw 'Release changed' }
+          winget validate --manifest "winget/$env:VERSION" --disable-interactivity
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:SCOOP = Join-Path $env:RUNNER_TEMP 'scoop'
+          $client = "$env:SCOOP/apps/scoop/current"
+          git clone --quiet https://github.com/ScoopInstaller/Scoop.git $client
+          git -C $client checkout --quiet fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & "$client/bin/scoop.ps1" install "$PWD/bucket/bob-fm.json"
+          if (!(Test-Path "$env:SCOOP/apps/bob-fm/current/Bob.exe")) { throw 'Scoop install failed' }
+
+  mac:
+    needs: check
+    if: needs.check.outputs.publish == 'yes'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install the Homebrew cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          test "$(python3 update.py)" = "$VERSION"
+          brew tap bremsstrahlung-57/tap
+          cp Casks/b/bob-fm.rb "$(brew --repo bremsstrahlung-57/tap)/Casks/b/bob-fm.rb"
+          brew install --cask bremsstrahlung-57/tap/bob-fm
+          test -x /Applications/Bob.app/Contents/MacOS/bob
+
+  publish:
+    needs: [check, windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          test "$(python3 update.py)" = "$VERSION"
+          git add Casks bucket winget
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "build: update Bob packages to $VERSION"
+            git push
+          fi
+      - name: Submit WinGet pull request
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::warning::Set WINGET_TOKEN to enable WinGet submissions"
+            exit 0
+          fi
+          python3 submit.py "$VERSION"
