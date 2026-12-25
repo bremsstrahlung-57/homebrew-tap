@@ -1,9 +1,9 @@
 cask "bob-fm" do
   arch arm: "arm64", intel: "x86_64"
 
-  version "0.2.0-beta.1"
-  sha256 arm:   "0683f142ebfecfb424f525fb9d09091cc0e9c6d80ff7c684f7fd835ec42c6f4a",
-         intel: "00a69af5fdb549b81416cdb05c79b508c35e04be452f6cfce69daa6e20045f50"
+  version "0.3.1"
+  sha256 arm:   "1dfe092cd3a1c7b93f17bc68a6c49d8199402d728bf95a0ba38bbe005b8ab161",
+         intel: "879bf1bbd819519fee2506097f27f0ba986f1a46e4ef400329ce6af6ad477381"
 
   url "https://github.com/bremsstrahlung-57/bob/releases/download/v#{version}/bob-v#{version}-macos-#{arch}.zip"
   name "Bob"

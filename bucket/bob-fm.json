@@ -1,12 +1,12 @@
 {
-    "version": "0.2.0-beta.1",
+    "version": "0.3.1",
     "description": "Bob desktop file manager",
     "homepage": "https://github.com/bremsstrahlung-57/bob",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/bremsstrahlung-57/bob/releases/download/v0.2.0-beta.1/bob-v0.2.0-beta.1-windows-x86_64.exe#/Bob.exe",
-            "hash": "5ac17a9c089099d79822cfc453f114151e495a8b1472a524d1657203faff6ad8"
+            "url": "https://github.com/bremsstrahlung-57/bob/releases/download/v0.3.1/bob-v0.3.1-windows-x86_64.exe#/Bob.exe",
+            "hash": "b88a98ca735c3007ac1d3ac880e9f0a5b19339c79de8c0d678fb9741b74ad122"
         }
     },
     "bin": [
