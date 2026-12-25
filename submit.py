@@ -17,8 +17,8 @@ def api(endpoint, **payload):
 version = sys.argv[1]
 if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?", version):
     raise ValueError(version)
-if version == "0.3.1":
-    print("Bob 0.3.1 is distributed through the owner repositories only.")
+if version in ("0.3.1", "0.4.1"):
+    print(f"Bob {version} is distributed through the owner repositories only.")
     sys.exit(0)
 owner = "bremsstrahlung-57"
 fork = f"repos/{owner}/winget-pkgs"
